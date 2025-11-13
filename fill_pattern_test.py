@@ -75,9 +75,9 @@ def create_plot(data_dict, percentages=None, save=True, show=True):
     
     if save:
         if len(percentages) == 1:
-            out_fname = f'SBCM_rflevel_{percentages[0]}.png'
+            out_fname = f'/fill_test/normal/SBCM_fill_{percentages[0]}.png'
         else:
-            out_fname = 'SBCM_rflevel_combined.png'
+            out_fname = '/fill_test/normal/SBCM_fill_combined.png'
         plt.savefig(out_fname)
         print(f"Saved plot to {out_fname}")
     
@@ -91,7 +91,7 @@ def create_plot(data_dict, percentages=None, save=True, show=True):
         pass
 
 
-def save_results_table(all_results, filename='SBCM_results.csv'):
+def save_results_table(all_results, filename='/fill_test/normal/SBCM_results.csv'):
     """Save combined results to a CSV file.
 
     The CSV columns are: percentage, index, setpoint_mV, mean_mV

@@ -5,124 +5,8 @@ import numpy as np
 import csv
 from datetime import datetime, timedelta
 
-def create_plot(data_dict, percentages=None, save=True, show=True):
-    """Create a plot from the collected data.
-    
-    Args:
-        data_dict: Dictionary mapping percentage to (means, setpoints) tuples
-        percentages: List of percentages to plot, or None for all
-        save: Whether to save the plot to a file
-    """
-    plt.figure(figsize=(15, 9))  # Increased figure size
-    
-    if percentages is None:
-        percentages = list(data_dict.keys())
-    
-    colors = plt.cm.tab10(np.linspace(0, 1, len(percentages)))
-    intersections = []
-    
-    for percent, color in zip(percentages, colors):
-        if percent not in data_dict:
-            continue
-            
-        means, setpoints = data_dict[percent]
-        plot_pairs = [(m, s) for m, s in zip(means, setpoints) if m is not None]
-        if not plot_pairs:
-            continue
-            
-        plot_pairs.sort(key=lambda t: t[0])
-        x_vals, y_vals = zip(*plot_pairs)
-        # Convert both axes to mV for plotting
-        x_vals_mV = [v * 1000.0 for v in x_vals]
-        y_vals_mV = [v * 1000.0 for v in y_vals]
-        
-        plt.plot(x_vals_mV, y_vals_mV, marker='o', linestyle='-', 
-                 label=f'{percent}% Fill', color=color)
-        
-        # Find intersection with 1100mV line using interpolation
-        if x_vals_mV[0] <= 1100 <= x_vals_mV[-1]:
-            # Find the points around 1100mV
-            for i in range(len(x_vals_mV)-1):
-                if x_vals_mV[i] <= 1100 <= x_vals_mV[i+1]:
-                    # Linear interpolation
-                    x1, x2 = x_vals_mV[i], x_vals_mV[i+1]
-                    y1, y2 = y_vals_mV[i], y_vals_mV[i+1]
-                    y_intersect = y1 + (1100 - x1) * (y2 - y1) / (x2 - x1)
-                    intersections.append((percent, y_intersect))
-                    plt.plot(1100, y_intersect, 'x', color=color, markersize=10)
-                    break
-    
-    # Add vertical line at 1100mV
-    plt.axvline(x=1100, color='red', linestyle='--', label='1100mV')
-    
-    plt.xlabel('Filter Output (mV)')
-    plt.ylabel('RF Level (mV)')
-    plt.title('SBCM Filter Output vs RF Level')
-    plt.xlim(0,12500)
-    plt.ylim(0,2300)
-    plt.grid(True)
-    plt.legend()
-    
-    # Add intersection points text
-    if intersections:
-        text = "Intersections at 1100mV:\n" + "\n".join(
-            f"{percent}%: {y:.1f}mV" for percent, y in sorted(intersections)
-        )
-        plt.text(0.02, 0.98, text, transform=plt.gca().transAxes,
-                verticalalignment='top', bbox=dict(boxstyle='round', facecolor='white', alpha=0.8))
-    
-    plt.tight_layout()
-    
-    if save:
-        if len(percentages) == 1:
-            out_fname = f'SBCM_rflevel_{percentages[0]}.png'
-        else:
-            out_fname = 'SBCM_rflevel_combined.png'
-        plt.savefig(out_fname)
-        print(f"Saved plot to {out_fname}")
-    
-    try:
-        if show:
-            plt.show()
-        else:
-            # close the figure when not showing to free resources
-            plt.close()
-    except Exception:
-        pass
 
-
-def save_results_table(all_results, filename='SBCM_results.csv'):
-    """Save combined results to a CSV file.
-
-    The CSV columns are: percentage, index, setpoint_mV, mean_mV
-    """
-    # Flatten and write rows sorted by percentage for consistency
-    rows = []
-    for percent in sorted(all_results.keys(), reverse=False):
-        means, setpoints = all_results[percent]
-        for idx, (m, s) in enumerate(zip(means, setpoints), start=1):
-            # setpoints are expected in volts in the code; convert to mV
-            try:
-                setpoint_mV = float(s) * 1000.0
-            except Exception:
-                setpoint_mV = ''
-            try:
-                mean_mV = float(m) * 1000.0 if m is not None else ''
-            except Exception:
-                mean_mV = ''
-            rows.append((percent, idx, setpoint_mV, mean_mV))
-
-    # Write CSV
-    with open(filename, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(['percentage', 'index', 'setpoint_mV', 'mean_mV'])
-        for r in rows:
-            writer.writerow(r)
-
-    print(f"Saved combined results to {filename}")
-
-
-def save_bunch_results(all_results, filename='bunch_results.csv'):
+def save_bunch_results(all_results, filename='/bunch_test/normal/SBCM_bunch_results.csv'):
     """Save bunch sweep results to CSV.
 
     Columns: bunch, index, voltage_V, mean_V
@@ -195,10 +79,10 @@ def create_bunch_plot(data_dict, bunches=None, save=True, show=True, out_fname=N
         if out_fname is None:
             if len(bunches) == 1:
                 ax.set_title(f'RF Level vs Filter Output (B = {bunches[0]})')
-                out_fname = f'bunch_{bunches[0]}_sweep.png'
+                out_fname = f'/bunch_test/normal/bunch_{bunches[0]}_sweep.png'
             else:
                 ax.set_title('RF Level vs Filter Output')
-                out_fname = 'bunch_sweep_combined.png'
+                out_fname = '/bunch_test/normal/bunch_sweep_combined.png'
         plt.savefig(out_fname, dpi=200, bbox_inches='tight')
         print(f"Saved plot to {out_fname}")
 

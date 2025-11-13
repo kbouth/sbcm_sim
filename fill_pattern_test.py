@@ -91,7 +91,7 @@ def create_plot(data_dict, percentages=None, save=True, show=True):
         pass
 
 
-def save_results_table(all_results, filename='/fill_test/normal/SBCM_results.csv'):
+def save_results_table(all_results, filename='/fill_test/normal/SBCM_fill_results.csv'):
     """Save combined results to a CSV file.
 
     The CSV columns are: percentage, index, setpoint_mV, mean_mV

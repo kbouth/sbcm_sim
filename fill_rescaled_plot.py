@@ -146,18 +146,22 @@ def plot_rescaled_zoom(data, output_plot):
     plt.show()
 
 if __name__ == "__main__":
-    file_path = "/home/bouthsarath/sbcm_sim/fill_test/normal/SBCM_fill_results.csv"  # Adjust the path if needed
-    output_dir = "/home/bouthsarath/sbcm_sim/fill_test/rescaled"
-    output_table = "/home/bouthsarath/sbcm_sim/fill_test/rescaled/fill_rescaled_table.csv"
+    
+    file_path = "/home/bouthsarath/sbcm_sim/fill_test/normal/8V_range/SBCM_fill_results.csv"  # Adjust the path if needed
+    output_dir = "/home/bouthsarath/sbcm_sim/fill_test/rescaled/8V_range"
+    output_table = "/home/bouthsarath/sbcm_sim/fill_test/rescaled/8V_range/fill_rescaled_table.csv"
 
     import os
     os.makedirs(output_dir, exist_ok=True)
 
+    ## 8 V range plots
     data = read_sbcm_results(file_path)
     plot_individual_percentages(data, output_dir)
     plot_rescaled_setpoints(data, f"{output_dir}/combined_rescaled_plot.png")
-    plot_rescaled_zoom(data, f"{output_dir}/combined_rescaled_zoomplot.png")
     save_rescaled_table(data, output_table)
     print(f"Individual plots saved in {output_dir}")
     print(f"Combined plot saved as {output_dir}/combined_rescaled_plot.png")
     print(f"Rescaled table saved as {output_table}")
+
+    ## 2 V range plots
+

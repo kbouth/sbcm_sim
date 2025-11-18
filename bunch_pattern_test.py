@@ -6,7 +6,7 @@ import csv
 from datetime import datetime, timedelta
 
 
-def save_bunch_results(all_results, filename='/bunch_test/normal/SBCM_bunch_results.csv'):
+def save_bunch_results(all_results, filename='SBCM_bunch_results.csv'):
     """Save bunch sweep results to CSV.
 
     Columns: bunch, index, voltage_V, mean_V
@@ -34,7 +34,7 @@ def save_bunch_results(all_results, filename='/bunch_test/normal/SBCM_bunch_resu
     print(f"Saved bunch sweep results to {filename}")
 
 
-def create_bunch_plot(data_dict, bunches=None, save=True, show=True, out_fname=None):
+def create_bunch_plot(data_dict, bunches=None, save=True, show=True, out_fname=None, dir=''):
     """Plot Voltage (V) vs Signal mean (mV) for each bunch setting.
 
     data_dict: {bunch: (means_list, voltages_list)} ; means in volts
@@ -78,11 +78,11 @@ def create_bunch_plot(data_dict, bunches=None, save=True, show=True, out_fname=N
     if save:
         if out_fname is None:
             if len(bunches) == 1:
-                ax.set_title(f'RF Level vs Filter Output (B = {bunches[0]})')
-                out_fname = f'/bunch_test/normal/bunch_{bunches[0]}_sweep.png'
+                ax.set_title(f' (B = {bunches[0]})')
+                out_fname = f'{dir}bunch_{bunches[0]}_sweep.png'
             else:
                 ax.set_title('RF Level vs Filter Output')
-                out_fname = '/bunch_test/normal/bunch_sweep_combined.png'
+                out_fname = f'{dir}bunch_sweep_combined.png'
         plt.savefig(out_fname, dpi=200, bbox_inches='tight')
         print(f"Saved plot to {out_fname}")
 
@@ -195,7 +195,7 @@ def main():
         (20,132)
     )
 
-    voltage_levels = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5 ]  # in Volts
+    # voltage_levels = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6]  # in Volts
 
     rm = pyvisa.ResourceManager()
     try: 
@@ -223,72 +223,115 @@ def main():
     
     # Results container: {bunch_num: (mean_values_list, voltage_list)}
     all_results = {}
+    all_results_small = {}
 
-    for bunch_num, pulse_period in bunch_settings:
-        print(f"\n=== Testing bunch pattern: {bunch_num} bunches, {pulse_period}ns period ===")
-        # Update both outputs with the same bunch pattern
-        pulseGen.write(f"SOURCE1:PERIOD {pulse_period}ns")
-        pulseGen.write(f"SOURCE1:BURST:NCYCLES {bunch_num}")
-        pulseGen.write(f"SOURCE2:PERIOD {pulse_period}ns")
-        pulseGen.write(f"SOURCE2:BURST:NCYCLES {bunch_num}")
-        time.sleep(1)  # small wait for settings to take effect
+    while True: 
 
-        mean_values = []
-        voltages = []
+        user_input = input("'a' run first test (0.5 - 6 V) / 'b' run second test (0.5 - 2 V) / 'q' to quit: ")
+        if user_input.lower() == 'q':
+            print("Exiting test.")
+            break
+        elif user_input.lower() == 'a':
+            voltage_levels = [0.50,0.79,1.08,1.37,1.66,1.95,2.24,2.53,2.82,3.11,3.39,3.68,3.97,4.26,4.55,4.84,5.13,5.42,5.71,6.00]  # in Volts
+            print("Running test with voltage levels 0.5 V to 6 V.")
+        elif user_input.lower() == 'b':
+            voltage_levels = [0.50,0.55,0.61,0.66,0.71,0.76,0.82,0.87,0.92,0.97,1.03,1.08,1.13,1.18,1.24,1.29,1.34,1.39,1.45,1.50,1.55,1.61,1.66,1.71,1.76,1.82,1.87,1.92,1.97,2.00]  # in Volts
+            print("Running test with voltage levels 0.5 V to 2 V.")
+        else:
+            print("Invalid input. Please enter 'a', 'b', or 'q'.")
+            continue
 
-        for v in voltage_levels:
-            print(f"  Setting pulse amplitude to {v:.2f} V")
-            # set the high level to v volts, low to 0V for both outputs
-            try:
-                # Update output 1 (monitoring)
-                pulseGen.write(f"SOURCE1:VOLTAGE:LEVEL:IMMEDIATE:HIGH {v}V")
-                pulseGen.write(f"SOURCE1:VOLTAGE:LEVEL:IMMEDIATE:LOW 0V")
-                # Update output 2 (test)
-                pulseGen.write(f"SOURCE2:VOLTAGE:LEVEL:IMMEDIATE:HIGH {v}V")
-                pulseGen.write(f"SOURCE2:VOLTAGE:LEVEL:IMMEDIATE:LOW 0V")
-            except Exception as e:
-                print(f"Warning: failed to set pulse amplitude on generator: {e}")
+        for bunch_num, pulse_period in bunch_settings:
+            print(f"\n=== Testing bunch pattern: {bunch_num} bunches, {pulse_period}ns period ===")
+            # Update both outputs with the same bunch pattern
+            pulseGen.write(f"SOURCE1:PERIOD {pulse_period}ns")
+            pulseGen.write(f"SOURCE1:BURST:NCYCLES {bunch_num}")
+            pulseGen.write(f"SOURCE2:PERIOD {pulse_period}ns")
+            pulseGen.write(f"SOURCE2:BURST:NCYCLES {bunch_num}")
+            time.sleep(1)  # small wait for settings to take effect
 
-            # allow settling
-            time.sleep(1.5)
+            mean_values = []
+            voltages = []
 
-            try:
-                mean_v, used = get_mean_measurement(scope)
-                print(f"    Measured mean: {mean_v:.4f} V (avg of {used})")
-            except Exception as e:
-                print(f"    Error measuring mean: {e}")
-                mean_v = None
+            for v in voltage_levels:
+                print(f"  Setting pulse amplitude to {v:.2f} V")
+                # set the high level to v volts, low to 0V for both outputs
+                try:
+                    # Update output 1 (monitoring)
+                    pulseGen.write(f"SOURCE1:VOLTAGE:LEVEL:IMMEDIATE:HIGH {v}V")
+                    pulseGen.write(f"SOURCE1:VOLTAGE:LEVEL:IMMEDIATE:LOW 0V")
+                    # Update output 2 (test)
+                    pulseGen.write(f"SOURCE2:VOLTAGE:LEVEL:IMMEDIATE:HIGH {v}V")
+                    pulseGen.write(f"SOURCE2:VOLTAGE:LEVEL:IMMEDIATE:LOW 0V")
+                except Exception as e:
+                    print(f"Warning: failed to set pulse amplitude on generator: {e}")
 
-            mean_values.append(mean_v)
-            voltages.append(v)
+                # allow settling
+                time.sleep(2)
 
-        # store and save
-        all_results[bunch_num] = (mean_values, voltages)
-        try:
-            save_bunch_results(all_results)
-        except Exception as e:
-            print(f"Warning: failed to save bunch CSV: {e}")
+                try:
+                    mean_v, used = get_mean_measurement(scope)
+                    print(f"    Measured mean: {mean_v:.4f} V (avg of {used})")
+                except Exception as e:
+                    print(f"    Error measuring mean: {e}")
+                    mean_v = None
 
-        # save per-bunch plot
-        try:
-            create_bunch_plot(all_results, [bunch_num], save=True, show=False)
-        except Exception as e:
-            print(f"Warning: failed to save plot for bunch {bunch_num}: {e}")
+                mean_values.append(mean_v)
+                voltages.append(v)
 
-        # small pause between bunch patterns
-        time.sleep(0.5)
+            # store and save
+            if user_input.lower() == 'a':
+                all_results[bunch_num] = (mean_values, voltages)
+                try:
+                    save_bunch_results(all_results, filename='/bunch_test/normal/6V_range/SBCM_bunch_results.csv')
+                except Exception as e:
+                    print(f"Warning: failed to save bunch CSV: {e}")
+            elif user_input.lower() == 'b':
+                all_results_small[bunch_num] = (mean_values, voltages)
+                try:
+                    save_bunch_results(all_results_small,filename='/bunch_test/normal/2V_range/SBCM_bunch_results.csv')
+                except Exception as e:
+                    print(f"Warning: failed to save bunch CSV: {e}")
+            else:
+                print("Unexpected state: unknown test type.")
+
+            # save per-bunch plot
+            if user_input.lower() == 'a':
+                try:
+                    create_bunch_plot(all_results, [bunch_num], save=True, show=False,dir='/bunch_test/normal/6V_range/')
+                except Exception as e:
+                    print(f"Warning: failed to save plot for bunch {bunch_num}: {e}")
+            elif user_input.lower() == 'b':
+                try:
+                    create_bunch_plot(all_results_small, [bunch_num], save=True, show=False,dir='/bunch_test/normal/2V_range/')
+                except Exception as e:
+                    print(f"Warning: failed to save plot for bunch {bunch_num}: {e}")
+
+            # small pause between bunch patterns
+            time.sleep(2)
    
 
     # After all bunch patterns, save combined results and a combined plot
-    try:
-        save_bunch_results(all_results)
-    except Exception as e:
-        print(f"Warning: failed to save final bunch CSV: {e}")
+    if user_input.lower() == 'a':
+        try:
+            save_bunch_results(all_results, filename='/bunch_test/normal/6V_range/SBCM_bunch_results.csv')
+        except Exception as e:
+            print(f"Warning: failed to save final bunch CSV: {e}")
 
-    try:
-        create_bunch_plot(all_results, save=True, show=True)
-    except Exception as e:
-        print(f"Warning: failed to create combined bunch plot: {e}")
+        try:
+            create_bunch_plot(all_results, save=True, show=True,dir='/bunch_test/normal/6V_range/')
+        except Exception as e:
+            print(f"Warning: failed to create combined bunch plot: {e}")
+    elif user_input.lower() == 'b':
+        try:
+            save_bunch_results(all_results_small, filename='/bunch_test/normal/2V_range/SBCM_bunch_results.csv')
+        except Exception as e:
+            print(f"Warning: failed to save final bunch CSV: {e}")
+
+        try:
+            create_bunch_plot(all_results_small, save=True, show=True,dir='/bunch_test/normal/2V_range/')
+        except Exception as e:
+            print(f"Warning: failed to create combined bunch plot: {e}")
 
     rm.close()
 
